@@ -19,6 +19,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
+        int statusBarHeight = 0;
+        int resourceId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resourceId > 0) statusBarHeight = getResources().getDimensionPixelSize(resourceId);
+        webView.setPadding(0, statusBarHeight, 0, 0);
+        webView.setClipToPadding(false);
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
