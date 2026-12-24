@@ -99,10 +99,14 @@ def row_to_record(row, package_type):
     else:
         total = number(row.get("KONTRAKT_JAMI"), "KONTRAKT_JAMI")
         debt = number(row.get("KONTRAKT_QARZ"), "KONTRAKT_QARZ")
+        if package_type == "full" and (total is None or debt is None):
+            raise ValueError(f"{hid} — {name}: kontrakt talabasi uchun KONTRAKT_JAMI va KONTRAKT_QARZ to‘ldirilishi kerak.")
         if total is not None:
             fields["contractTotal"] = total
         if debt is not None:
-            fields["contractDebt"] = min(debt, fields.get("contractTotal", total if total is not None else debt))
+            if total is not None and debt > total:
+                raise ValueError(f"{hid} — {name}: kontrakt qarzi jami summadan katta.")
+            fields["contractDebt"] = debt
     dorm = number(row.get("TTJ_QARZ_OYLIK"), "TTJ_QARZ_OYLIK")
     if dorm is not None:
         fields["dormDebt"] = dorm
@@ -242,7 +246,13 @@ class AdminApp:
                 if not fields:
                     continue
             out_records.append({"hemisId":rec["hemisId"],"fields":fields})
-            new_snapshot[rec["hemisId"]] = dict(self.make_payload_fields(rec))
+            current_fields = dict(self.make_payload_fields(rec))
+            if kind == "delta":
+                merged = dict(new_snapshot.get(rec["hemisId"], {}))
+                merged.update(current_fields)
+                new_snapshot[rec["hemisId"]] = merged
+            else:
+                new_snapshot[rec["hemisId"]] = current_fields
         if not out_records:
             messagebox.showinfo("O‘zgarish yo‘q", "Snapshot bilan solishtirganda yangi o‘zgarish topilmadi.")
             return
