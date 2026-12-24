@@ -1,39 +1,89 @@
-# To'lov ma'lumotlarini yangilash — dastlabki format
+# Guruh murabbiyi — to‘lov yangilanish paketi formati
 
-## Excel manba fayli
+## 1. Excel manba ustunlari
 
-Windows administrator dasturi quyidagi ustunlarni qabul qiladi:
+Windows administrator dasturi quyidagi ustunlardan foydalanadi. HEMIS ID matn ko‘rinishida o‘qiladi va boshidagi nollar saqlanadi.
 
-| Ustun | Turi | Izoh |
+| Excel ustuni | Talab | Izoh |
 |---|---|---|
-| `hemis_id` | matn | HEMISdagi o'zgarmas talaba IDsi; bo'sh va takroriy bo'lmasligi kerak |
-| `full_name` | matn | Talaba F.I.Sh.; tekshirish uchun |
-| `contract_total` | son | Jami kontrakt summasi, so'mda |
-| `contract_debt` | son | Kontrakt qarzdorligi, so'mda |
-| `dorm_total` | son | Yotoqxona bo'yicha jami hisoblangan summa, so'mda |
-| `dorm_debt` | son | Yotoqxona qarzdorligi, so'mda |
+| `HEMIS_ID` | Majburiy | HEMISdagi o‘zgarmas talaba IDsi |
+| `FISH` | Majburiy | F.I.Sh.; tekshirish uchun |
+| `FAKULTET` | Ixtiyoriy | Fakultet nomi |
+| `KURS` | Ixtiyoriy | Kurs |
+| `GURUH` | Ixtiyoriy | Guruh nomi; Androiddagi guruh bilan mosligi alohida tekshiriladi |
+| `TALIM_SHAKLI` | Ixtiyoriy | Ta’lim shakli |
+| `TURAR_JOY_TURI` | Ixtiyoriy | Turar joy turi |
+| `MOLIYALASHTIRISH_TURI` | Full uchun tavsiya etiladi | `Grant` yoki `Kontrakt` |
+| `KONTRAKT_JAMI` | Kontrakt uchun | Jami kontrakt summasi, so‘mda |
+| `KONTRAKT_QARZ` | Kontrakt uchun | Kontrakt qarzdorligi, so‘mda |
+| `JINS` | Ixtiyoriy | `Erkak` yoki `Ayol` |
+| `IJTIMOIY_TOIFA` | Ixtiyoriy | Universitet tasdiqlagan rasmiy toifa nomi |
+| `TTJ_QARZ_OYLIK` | Ixtiyoriy | Yotoqxona bo‘yicha oylik qarzdorlikning bitta summasi |
 
-Excelda HEMIS ID ustuni matn sifatida saqlanishi kerak. Summalar manfiy bo'lmasligi kerak. Kontrakt qarzdorligi jami kontrakt summasidan oshmasligi kerak.
+Manfiy qarzdorlik 0 deb olinadi. Kontrakt qarzdorligi kontrakt summasidan oshmasligi kerak. Grant talaba uchun kontrakt jami va qarzi 0 bo‘ladi.
 
-## Qoidalar
+## 2. Androidga uzatiladigan JSON
 
-- Ichki Android `id` qiymati o'zgarmaydi; tashqi moslashtirish `hemis_id` orqali amalga oshadi.
-- Delta paket: avvalgi qabul qilingan ma'lumotlar bilan solishtirganda o'zgargan yozuvlar va maydonlargina yuboriladi.
-- Full paket: fayldagi barcha talabalar bo'yicha to'lov ma'lumotlarini yangilaydi.
-- Paket kelmagani uchun Android ilovadagi talaba avtomatik o'chirilmaydi.
-- Yangilanish paketi Android ilovadagi telefon, manzil, foto, izoh kabi murabbiy ma'lumotlarini o'zgartirmaydi.
-- Kontrakt jami summa va qarzdorlik qiymatlari yangi fayldagi qiymatlar bilan almashtiriladi.
-- Yotoqxona ma'lumoti berilmagan yoki yotoqxona ustunlari bo'sh bo'lgan yozuvda yotoqxona jami summa va qarzdorlik 0 deb olinadi. Shu sababli Excel manba faylida yotoqxona ustunlari bo'lishi lozim.
-- Delta taqqoslashida yangi fayldagi yotoqxona qiymati 0 bo'lsa, avvalgi qarzdorlik ham 0 ga yangilanadi.
-- Faylda bo'lmagan talaba Android bazasidan o'chirilmaydi.
-- Noma'lum HEMIS IDlar administratorga alohida ko'rsatiladi; tasdiqsiz yangi talaba sifatida qo'shilmaydi.
-- Har bir paketda fakultet identifikatori, yagona paket IDsi, turi (`delta` yoki `full`), yaratilgan vaqt, paket versiyasi, yozuvlar va elektron raqamli imzo bo'ladi.
-- Android ilova imzo va fakultetni tekshiradi, takroriy paketni rad etadi, avval zaxira yaratadi va o'zgarishlarni tasdiqlashdan keyingina qo'llaydi.
+Paketning yuqori darajadagi maydonlari:
 
-## Delta uchun taqqoslash
+- `schemaVersion`: hozircha 1
+- `facultyId`: `termiz-kimyo`
+- `packageId`: har bir paket uchun yagona identifikator
+- `packageType`: `delta` yoki `full`
+- `createdAt`: ISO 8601 sana-vaqt
+- `records`: yozuvlar massivi
 
-Windows dasturi oldingi muvaffaqiyatli eksport/snapshotni saqlaydi. Yangi Excel yuklanganda HEMIS ID bo'yicha taqqoslaydi. Faqat farq topilgan maydonlar paketga kiritiladi. Administrator o'zgarishlar ro'yxatini ko'rib, tasdiqlaydi. Snapshot faqat paket muvaffaqiyatli yaratilgandan keyin yangilanadi.
+Har bir yozuv `hemisId` va `fields` obyektidan iborat. `fields` ichidagi ruxsat etilgan kalitlar:
 
-## Muhim cheklov
+- `contractTotal`
+- `contractDebt`
+- `dormDebt`
+- `study` (`Grant` yoki `Kontrakt`)
+- `gender` (`Erkak` yoki `Ayol`)
+- `socialCategory`
 
-Bu hujjat dastlabki texnik kelishuvdir. Fakultet identifikatori, imzo kalitini saqlash va HEMIS Excel ustunining amaldagi nomi ishlab chiqishdan oldin alohida tasdiqlanadi.
+Misol:
+
+```json
+{
+  "schemaVersion": 1,
+  "facultyId": "termiz-kimyo",
+  "packageId": "unique-package-id",
+  "packageType": "delta",
+  "createdAt": "2026-12-25T10:00:00+05:00",
+  "records": [
+    {
+      "hemisId": "0012345",
+      "fields": {
+        "contractTotal": 12000000,
+        "contractDebt": 2500000,
+        "dormDebt": 300000,
+        "study": "Kontrakt",
+        "gender": "Ayol",
+        "socialCategory": "Universitet tasdiqlagan toifa"
+      }
+    }
+  ]
+}
+```
+
+## 3. Yangilash qoidalari
+
+- Android ichki talaba `id` qiymati o‘zgarmaydi; moslashtirish faqat `hemisId` orqali bajariladi.
+- Delta paketda faqat yuborilgan maydonlar yangilanadi. Paketda yo‘q maydon avvalgi qiymatini saqlaydi.
+- Full paketda `dormDebt` maydoni berilmagan bo‘lsa, yotoqxona qarzi 0 deb olinadi.
+- Full paketda `study` qiymati bo‘lishi kerak. `Grant` bo‘lsa kontrakt jami va qarzi 0 ga tushiriladi.
+- `contractTotal`, `contractDebt`, `dormDebt` manfiy bo‘lishi mumkin emas.
+- Faylda yoki paketda yo‘q talaba Android bazasidan o‘chirilmaydi.
+- Noma’lum HEMIS IDlar avtomatik yangi talaba sifatida qo‘shilmaydi; administratorga ko‘rsatiladi.
+- Talabaning F.I.Sh., foto, telefon, manzil, oilaviy holat, izoh, qoidabuzarlik va yutuq qaydlari yangilanish paketi orqali o‘zgartirilmaydi.
+- Takroriy `packageId` qayta qo‘llanishi rad etiladi.
+- Paket avval ko‘rib chiqiladi; murabbiy tasdiqlagandan keyingina qo‘llanadi.
+
+## 4. Xavfsizlik holati
+
+Androiddagi hozirgi sinov import oynasi fakultet identifikatori, paket tuzilishi va takroriy paketni tekshiradi. Raqamli imzo tekshiruvi hali ulanmagan. Shu sababli bu bosqich faqat ishonchli manbadan olingan sinov paketlari uchun mo‘ljallangan. Ishchi versiyaga chiqarishdan oldin Windows dasturida xususiy kalit bilan imzolash va Androidda ochiq kalit bilan tekshirish majburiy.
+
+## 5. Delta taqqoslash
+
+Windows dasturi oldingi eksport snapshotini saqlaydi va yangi Excelni HEMIS ID bo‘yicha solishtiradi. Faqat o‘zgargan maydonlar delta paketga yoziladi. Snapshot paket muvaffaqiyatli yaratilgandan keyin yangilanadi.
